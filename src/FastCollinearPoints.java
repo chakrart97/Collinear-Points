@@ -1,3 +1,7 @@
+import javax.sound.sampled.Line;
+import java.util.ArrayList;
+import java.util.Arrays;
+
 /******************************************************************************
  *  FastCollinearPoints.java                          *** STUDENT FILE ***
  *
@@ -44,6 +48,9 @@
 public class FastCollinearPoints {
 
     // TODO: add your instance variables here
+    private int size;
+    private Point[] p;
+    private ArrayList<LineSegment> segments;
 
     /**
      * Finds all maximal line segments containing 4 or more points.
@@ -53,7 +60,52 @@ public class FastCollinearPoints {
      *         or contains a repeated point
      */
     public FastCollinearPoints(Point[] points) {
-        // TODO
+        if (points == null) throw new IllegalArgumentException();
+        Point[] copy = new Point[points.length];
+        for (int i = 0; i < points.length; ++i) {
+            copy[i] = points[i];
+            if (points[i] == null) throw new IllegalArgumentException();
+        }
+        Arrays.sort(copy);
+        for (int i = 0; i < points.length-1; ++i) {
+            if (copy[i].compareTo(copy[i+1]) == 0) throw new IllegalArgumentException();
+        }
+        this.p = copy;
+        this.size = points.length;
+        this.segments = new ArrayList<>();
+
+        for (int i = 0; i < size; ++i) {
+            Point[] others;
+            ArrayList<Point> othersList = new ArrayList<>();
+            for (int j = 0; j < size; ++j) {
+                if (j != i) othersList.add(p[j]);
+            }
+            others = othersList.toArray(new Point[size-1]);
+            double[] otherSlopes = new double[size-1];
+            for (int k = 0; k < size-1; ++k) {
+                otherSlopes[k] = p[i].slopeTo(others[k]);
+            }
+            if (otherSlopes.length > 0) {
+                Arrays.sort(otherSlopes);
+                int numAdj = 0;
+                double curr, prev = otherSlopes[0];
+                for (int l = 1; l < size - 1; ++l) {
+                    curr = otherSlopes[l];
+                    if (curr == prev) numAdj++;
+                    else {
+                        if (numAdj >= 3) {
+                            segments.add(new LineSegment(p[i], others[l - 1]));
+                        }
+                        numAdj = 0;
+                    }
+                    prev = curr;
+                }
+                if (numAdj >= 3) {
+                    segments.add(new LineSegment(p[i], others[others.length - 1]));
+                }
+            }
+
+        }
     }
 
     /**
@@ -61,7 +113,7 @@ public class FastCollinearPoints {
      */
     public int numberOfSegments() {
         // TODO: replace this line with your code
-        return 0;
+        return segments.size();
     }
 
     /**
@@ -69,6 +121,7 @@ public class FastCollinearPoints {
      */
     public LineSegment[] segments() {
         // TODO: replace this line with your code
-        return new LineSegment[0];
+        LineSegment[] output = segments.toArray(new LineSegment[segments.size()]);
+        return output;
     }
 }
