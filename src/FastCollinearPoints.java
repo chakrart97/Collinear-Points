@@ -1,6 +1,7 @@
 import javax.sound.sampled.Line;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashSet;
 
 /******************************************************************************
  *  FastCollinearPoints.java                          *** STUDENT FILE ***
@@ -66,43 +67,36 @@ public class FastCollinearPoints {
             copy[i] = points[i];
             if (points[i] == null) throw new IllegalArgumentException();
         }
+
         Arrays.sort(copy);
         for (int i = 0; i < points.length-1; ++i) {
             if (copy[i].compareTo(copy[i+1]) == 0) throw new IllegalArgumentException();
         }
-        this.p = copy;
+        this.p = copy.clone();
         this.size = points.length;
         this.segments = new ArrayList<>();
 
-        for (int i = 0; i < size; ++i) {
-            Point[] others;
-            ArrayList<Point> othersList = new ArrayList<>();
-            for (int j = 0; j < size; ++j) {
-                if (j != i) othersList.add(p[j]);
-            }
-            others = othersList.toArray(new Point[size-1]);
-            double[] otherSlopes = new double[size-1];
-            for (int k = 0; k < size-1; ++k) {
-                otherSlopes[k] = p[i].slopeTo(others[k]);
-            }
-            if (otherSlopes.length > 0) {
-                Arrays.sort(otherSlopes);
-                int numAdj = 0;
-                double curr, prev = otherSlopes[0];
-                for (int l = 1; l < size - 1; ++l) {
-                    curr = otherSlopes[l];
-                    if (curr == prev) numAdj++;
-                    else {
-                        if (numAdj >= 3) {
-                            segments.add(new LineSegment(p[i], others[l - 1]));
-                        }
-                        numAdj = 0;
+        for (int i = 0; i < copy.length; ++i) {
+
+            System.arraycopy(copy, 0, p, 0, copy.length);
+            Arrays.sort(p, copy[i].slopeOrder());
+
+            double prev = copy[i].slopeTo(p[1]);
+            int numAdj = 1;
+            if (copy.length < 2) break;
+            for (int j = 2; j < points.length; ++j) {
+                double curr = copy[i].slopeTo(p[j]);
+                if (curr == prev) ++numAdj;
+                else {
+                    if (numAdj >= 3) {
+                        if (copy[i].compareTo(p[j - numAdj]) < 0) segments.add(new LineSegment(p[0], p[j - 1]));
                     }
-                    prev = curr;
+                    numAdj = 1;
                 }
-                if (numAdj >= 3) {
-                    segments.add(new LineSegment(p[i], others[others.length - 1]));
-                }
+                prev = curr;
+            }
+            if (numAdj >= 3) {
+                if (copy[i].compareTo(p[points.length - numAdj]) < 0) segments.add(new LineSegment(p[0], p[p.length - 1]));
             }
 
         }
@@ -123,5 +117,10 @@ public class FastCollinearPoints {
         // TODO: replace this line with your code
         LineSegment[] output = segments.toArray(new LineSegment[segments.size()]);
         return output;
+    }
+
+    public static void main(String[] args) {
+        Point[] enter = {new Point(1000, 1000), new Point(2000, 2000), new Point(3000, 3000), new Point(4000, 4000)};
+        FastCollinearPoints checker = new FastCollinearPoints(enter);
     }
 }
